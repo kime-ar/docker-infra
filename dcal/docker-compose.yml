@@ -74,6 +74,7 @@ services:
       # en Railway hace falta AUTH_PROVIDER=workos + JWT_SECRET (ver notas).
       NODE_ENV: development
       AUTH_PROVIDER: local
+      AUTH_LOCAL_STRICT: "true" 
       API_PORT: "4000"
       PUBLIC_APP_URL: https://cal.garatortiz.xyz
       API_PUBLIC_URL: https://cal-api.garatortiz.xyz
