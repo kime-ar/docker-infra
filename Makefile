@@ -1,4 +1,4 @@
-.PHONY: help up down restart restart-one logs ps clean clean-all pull init-minio migrate-legacy migrate-caddy backup backup-cron networks init-dcal dcal-up dcal-update
+.PHONY: help up down restart restart-one logs ps clean clean-all pull init-minio migrate-legacy migrate-caddy backup backup-cron networks init-dcal dcal-up dcal-check dcal-check-cron dcal-sync dcal-migrate-prod
 
 # ==========================================
 # Variables Globales
@@ -29,7 +29,10 @@ help:
 	@echo "  make clean-all       - ⚠️  Limpieza destructiva de TODO el sistema Docker"
 		@echo "  make init-dcal       - Crea base dcal + rol dcal_app + btree_gist en Postgres"
 	@echo "  make dcal-up         - Build + levanta dCal (migrate, api, web)"
-	@echo "  make dcal-update     - git pull del clon de dCal + rebuild + up"
+	@echo "  make dcal-check      - Qué trae upstream de dCal que tu fork no tiene"
+	@echo "  make dcal-check-cron - Instala el aviso diario (09:15)"
+	@echo "  make dcal-sync       - Merge de upstream en el fork local + build + up"
+	@echo "  make dcal-migrate-prod - Migraciones de dCal contra el Postgres de Railway"
 
 networks:
 	@docker network inspect edge >/dev/null 2>&1 || docker network create edge
@@ -106,7 +109,19 @@ dcal-up: networks
 	@echo "📅 Build + up de dCal..."
 	$(DOCKER) up -d --build $(DCAL_SERVICES)
 
-dcal-update:
-	@test -d "$(DCAL_REPO)/.git" || (echo "No encuentro el clon en $(DCAL_REPO)"; exit 1)
-	git -C "$(DCAL_REPO)" pull --ff-only
-	$(MAKE) dcal-up
+dcal-check:
+	@bash scripts/dcal-upstream-check.sh --print
+
+dcal-check-cron:
+	@bash scripts/install-dcal-check-cron.sh
+
+dcal-sync: networks
+	@bash scripts/dcal-sync.sh
+
+# Migraciones contra el Postgres de Railway con la imagen local (mismo commit
+# que vas a pushear). Requiere el TCP Proxy del Postgres activo.
+dcal-migrate-prod:
+	@url="$$(grep -E '^DCAL_PROD_DATABASE_URL=' .env | tail -n1 | cut -d= -f2-)"; \
+	test -n "$$url" || { echo "Definí DCAL_PROD_DATABASE_URL en .env (Railway → Postgres → DATABASE_PUBLIC_URL)"; exit 1; }; \
+	docker run --rm -e DATABASE_URL="$$url" kime/dcal-api:local \
+	  node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.runtime.json node_modules/@slate/db/src/cli/migrate.ts

@@ -28,8 +28,8 @@ services:
       - WATCHTOWER_LABEL_ENABLE=true
       # Borra la imagen vieja después de actualizar (no acumula versiones)
       - WATCHTOWER_CLEANUP=true
-      # Corre una vez por día a las 04:00 (según el TZ de arriba)
-      - WATCHTOWER_SCHEDULE=0 0 4 * * *
+      # Corre una vez por día a las 07:30 (según el TZ de arriba)
+      - WATCHTOWER_SCHEDULE=0 30 7 * * *
       # Notificaciones vía shoutrrr (discord, telegram, ntfy, slack, etc.)
       # ver: https://containrrr.dev/shoutrrr/latest/services/overview/
       - WATCHTOWER_NOTIFICATION_URL=${WATCHTOWER_NOTIFICATION_URL}

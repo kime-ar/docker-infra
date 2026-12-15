@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CRON_LINE="30 3 * * * cd ${ROOT_DIR} && ./scripts/backup.sh >> /mnt/storage/backups/backup.log 2>&1"
+CRON_LINE="0 20 * * * cd ${ROOT_DIR} && ./scripts/backup.sh >> /mnt/storage/backups/backup.log 2>&1"
 MARKER="docker-infra/scripts/backup.sh"
 
 if crontab -l 2>/dev/null | grep -qF "$MARKER"; then
@@ -12,5 +12,5 @@ if crontab -l 2>/dev/null | grep -qF "$MARKER"; then
 fi
 
 (crontab -l 2>/dev/null; echo "$CRON_LINE") | crontab -
-echo "Cron instalado (diario a las 03:30):"
+echo "Cron instalado (diario a las 20:00):"
 echo "  $CRON_LINE"
