@@ -132,7 +132,7 @@
 	import host radar84 3509
 	import host demo 3510
 	import host demo-dark 3510
-	import host konnichiwa 3510
+	import host konnichiwa 3520
 
 	# Subdominio sin servicio (typos, restos viejos): 404 y fuera de buscadores
 	handle {
