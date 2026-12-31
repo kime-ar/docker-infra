@@ -23,7 +23,7 @@ help:
 	@echo "  make init-minio      - Crea buckets S3 y usuario dedicado de Langfuse"
 	@echo "  make migrate-legacy  - Migra datos de directorios legacy a data/"
 	@echo "  make migrate-caddy   - Migra data/caddy* a named volumes"
-	@echo "  make backup          - Backup completo (Postgres, Redis, MinIO, Forgejo, n8n)"
+	@echo "  make backup          - Backup completo (Postgres, Redis, MinIO, n8n)"
 	@echo "  make backup-cron     - Instala cron diario de backup (03:30)"
 	@echo "  make clean           - Apaga contenedores y elimina recursos huérfanos del proyecto"
 	@echo "  make clean-all       - ⚠️  Limpieza destructiva de TODO el sistema Docker"

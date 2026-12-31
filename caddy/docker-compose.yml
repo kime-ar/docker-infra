@@ -60,7 +60,6 @@ services:
           - ai.garatortiz.xyz
           - mail.garatortiz.xyz
           - sonar.garatortiz.xyz
-          - git.garatortiz.xyz
           - releases.garatortiz.xyz
           - radar84.garatortiz.xyz
           - cal.garatortiz.xyz

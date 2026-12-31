@@ -20,17 +20,6 @@
           slug: "{{HOMEPAGE_VAR_UPTIMEKUMA_SLUG}}"
 
 - Dev & CI:
-    - Forgejo:
-        href: https://git.garatortiz.xyz
-        icon: forgejo.png
-        description: Git self-hosted + runners de CI
-        server: my-docker
-        container: forgejo
-        widget:
-          type: gitea
-          url: http://forgejo:3000
-          key: "{{HOMEPAGE_VAR_FORGEJO_TOKEN}}"
-
     - SonarQube:
         href: https://sonar.garatortiz.xyz
         icon: sonarqube.png
@@ -38,14 +27,6 @@
         ping: sonar.garatortiz.xyz
         server: my-docker
         container: sonarqube_app
-
-    - Release Dashboard:
-        href: https://releases.garatortiz.xyz
-        icon: mdi-rocket-launch-outline
-        description: Catálogo de releases y promoción de kanto
-        ping: releases.garatortiz.xyz
-        server: my-docker
-        container: release-dashboard
 
 - Datos & IA:
     - n8n:

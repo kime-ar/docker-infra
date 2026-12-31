@@ -6,7 +6,6 @@
   "include": ["**/*"],
   "ignore": {
     "customPatterns": [
-      "**/forgejo-data/**",
       "**/homepage/config/logs/**",
       "**/.git/**",
       "**/postgres-data/**",

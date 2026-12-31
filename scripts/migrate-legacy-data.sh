@@ -57,7 +57,6 @@ migrate_dir() {
 
 migrate_dir "postgres-data" "data/postgres"
 migrate_dir "data-redis" "data/redis"
-migrate_dir "forgejo/forgejo-data" "data/forgejo"
 migrate_dir "uptime-kuma/data" "data/uptime-kuma"
 
 echo "Migración completada. Revisá los datos y eliminá manualmente los directorios legacy si todo está OK."
