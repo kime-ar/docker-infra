@@ -389,14 +389,14 @@ gunzip -c /mnt/storage/backups/<ts>/postgres.sql.gz | docker exec -i postgres ps
 
 ## Runners de GitHub
 
-Los self-hosted runners corren como servicios systemd del usuario `gh-runner`, fuera de Compose. No los sumes al `include:` del maestro. Cada runner tiene directorio propio en `/home/gh-runner/runners/kime-infra-<n>` y HOME en `/home/gh-runner/homes/kime-infra-<n>`.
+Los self-hosted runners corren como servicios systemd del usuario `gh-runner`, fuera de Compose. No los sumes al `include:` del maestro. El primer runner es `kime-infra`, sin número, instalado antes de este script. Los siguientes usan `scripts/install-github-runner.sh`: directorio en `/home/gh-runner/runners/kime-infra-<n>` y HOME en `/home/gh-runner/homes/kime-infra-<n>`.
 
 Versión y checksum: página de [releases de actions/runner](https://github.com/actions/runner/releases), paquete `actions-runner-linux-x64-<versión>.tar.gz`. El token de registro se pega cuando el script lo pide; no va en git ni en `.env`.
 
 ### Alta
 
 ```bash
-sudo RUNNER_VERSION=<versión> RUNNER_SHA256=<sha256> RUNNER_GROUP=<grupo> bash scripts/install-github-runner.sh 1
+sudo RUNNER_VERSION=<versión> RUNNER_SHA256=<sha256> RUNNER_GROUP=<grupo> bash scripts/install-github-runner.sh 2
 ```
 
 Si el runner ya está configurado, el mismo comando solo actualiza los drop-ins de systemd y lo reinicia.
