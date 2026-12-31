@@ -150,58 +150,62 @@ install -d -o "$RUNNER_USER" -g "$RUNNER_USER" -m 0750 \
   "$INSTALL_DIR" \
   "$RUNNER_HOME"
 
+already_configured=0
 if [[ -f "${INSTALL_DIR}/.runner" ]]; then
-  echo "==> ${RUNNER_NAME} ya está configurado; actualizo drop-ins y reinicio."
+  already_configured=1
+fi
+
+if (( already_configured )); then
   UNIT="$(unit_from_install_dir "$INSTALL_DIR" "$RUNNER_NAME")"
-  if [[ ! -f "/etc/systemd/system/${UNIT}" ]]; then
-    echo "El runner está configurado pero no encuentro la unidad ${UNIT}." >&2
+  if [[ -f "/etc/systemd/system/${UNIT}" ]]; then
+    echo "==> ${RUNNER_NAME} ya está configurado; actualizo drop-ins y reinicio."
+    apply_dropins "$UNIT" "$RUNNER_HOME"
+    reload_and_restart "$UNIT"
+    exit 0
+  fi
+  echo "==> ${RUNNER_NAME} ya está configurado; falta la unidad systemd, sigo desde svc.sh install."
+else
+  if [[ ! -x "${INSTALL_DIR}/config.sh" ]]; then
+    download_and_extract "$INSTALL_DIR"
+  fi
+
+  if [[ ! -x "${INSTALL_DIR}/config.sh" ]]; then
+    echo "No encuentro config.sh en ${INSTALL_DIR}." >&2
     exit 1
   fi
-  apply_dropins "$UNIT" "$RUNNER_HOME"
-  reload_and_restart "$UNIT"
-  exit 0
-fi
 
-if [[ ! -x "${INSTALL_DIR}/config.sh" ]]; then
-  download_and_extract "$INSTALL_DIR"
-fi
+  echo "Pegá el token de registro de GitHub (no se muestra)."
+  printf 'Token: '
+  read -rs RUNNER_TOKEN
+  printf '\n'
+  if [[ -z "$RUNNER_TOKEN" ]]; then
+    echo "El token de registro está vacío." >&2
+    exit 1
+  fi
 
-if [[ ! -x "${INSTALL_DIR}/config.sh" ]]; then
-  echo "No encuentro config.sh en ${INSTALL_DIR}." >&2
-  exit 1
-fi
+  config_args=(
+    --unattended
+    --url "$ORG_URL"
+    --token "$RUNNER_TOKEN"
+    --name "$RUNNER_NAME"
+    --labels kime
+  )
+  if [[ -n "${RUNNER_GROUP:-}" ]]; then
+    config_args+=(--runnergroup "$RUNNER_GROUP")
+  fi
 
-echo "Pegá el token de registro de GitHub (no se muestra)."
-printf 'Token: '
-read -rs RUNNER_TOKEN
-printf '\n'
-if [[ -z "$RUNNER_TOKEN" ]]; then
-  echo "El token de registro está vacío." >&2
-  exit 1
+  echo "==> Configurando ${RUNNER_NAME} como ${RUNNER_USER}"
+  (
+    cd "$INSTALL_DIR"
+    runuser -u "$RUNNER_USER" -- env \
+      HOME="$RUNNER_HOME" \
+      USER="$RUNNER_USER" \
+      LOGNAME="$RUNNER_USER" \
+      ./config.sh "${config_args[@]}"
+  )
+  unset RUNNER_TOKEN
+  config_args=()
 fi
-
-config_args=(
-  --unattended
-  --url "$ORG_URL"
-  --token "$RUNNER_TOKEN"
-  --name "$RUNNER_NAME"
-  --labels kime
-)
-if [[ -n "${RUNNER_GROUP:-}" ]]; then
-  config_args+=(--runnergroup "$RUNNER_GROUP")
-fi
-
-echo "==> Configurando ${RUNNER_NAME} como ${RUNNER_USER}"
-(
-  cd "$INSTALL_DIR"
-  runuser -u "$RUNNER_USER" -- env \
-    HOME="$RUNNER_HOME" \
-    USER="$RUNNER_USER" \
-    LOGNAME="$RUNNER_USER" \
-    ./config.sh "${config_args[@]}"
-)
-unset RUNNER_TOKEN
-config_args=()
 
 echo "==> Instalando servicio systemd"
 (

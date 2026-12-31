@@ -16,6 +16,13 @@ if [[ $# -ne 1 ]]; then
   usage
 fi
 
+UNIT="$1"
+if [[ ! "$UNIT" =~ ^actions\.runner\.[A-Za-z0-9._-]+\.service$ ]]; then
+  echo "Unidad inválida: ${UNIT}" >&2
+  echo "Tiene que coincidir con ^actions\\.runner\\.[A-Za-z0-9._-]+\\.service$" >&2
+  exit 1
+fi
+
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "Este script se corre con sudo." >&2
   exit 1
@@ -24,11 +31,6 @@ fi
 if [[ ! -f "$LIMITS_SRC" ]]; then
   echo "No encuentro ${LIMITS_SRC}" >&2
   exit 1
-fi
-
-UNIT="$1"
-if [[ "$UNIT" != *.service ]]; then
-  UNIT="${UNIT}.service"
 fi
 
 if ! systemctl cat "$UNIT" >/dev/null 2>&1; then

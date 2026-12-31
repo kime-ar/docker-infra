@@ -404,13 +404,15 @@ Si el runner ya está configurado, el mismo comando solo actualiza los drop-ins 
 ### Baja
 
 ```bash
-sudo systemctl stop actions.runner.kime-ar.kime-infra-1.service
-cd /home/gh-runner/runners/kime-infra-1
+sudo systemctl stop actions.runner.kime-ar.kime-infra-2.service
+cd /home/gh-runner/runners/kime-infra-2
 sudo ./svc.sh uninstall
 sudo -u gh-runner ./config.sh remove --token <token-de-baja>
+sudo rm -rf /etc/systemd/system/actions.runner.kime-ar.kime-infra-2.service.d
+sudo systemctl daemon-reload
 ```
 
-Después podés borrar `/home/gh-runner/runners/kime-infra-1` y `/home/gh-runner/homes/kime-infra-1`. El token de baja se genera en GitHub y tampoco se guarda.
+Después podés borrar `/home/gh-runner/runners/kime-infra-2` y `/home/gh-runner/homes/kime-infra-2`. El token de baja se genera en GitHub y tampoco se guarda.
 
 ### Límites
 
