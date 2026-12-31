@@ -59,7 +59,7 @@ jobs:
           HASH="$(docker run --rm kime-caddy:ci caddy hash-password --plaintext ci)"
           docker run --rm \
             -v "$PWD/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            -e CLOUDFLARE_API_TOKEN=dummy \
+            -e CLOUDFLARE_API_TOKEN=ci_validate_placeholder_token_000000 \
             -e HOST_IP=127.0.0.1 \
             -e N8N_CORS_ORIGIN=https://n8n.garatortiz.xyz \
             -e RELEASE_DASHBOARD_USER=ci \
