@@ -58,7 +58,7 @@
         description: Bandeja de pruebas SMTP
         server: my-docker
         container: mailpit
-    
+
     - dCal:
         href: https://cal.garatortiz.xyz
         icon: mdi-calendar-clock
