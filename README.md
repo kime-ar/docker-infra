@@ -38,6 +38,8 @@ Internet / LAN
 
 La carpeta `release-dashboard/` se conserva apagada hasta reconvertirla a GitHub, Vercel y Railway.
 
+Los runners de GitHub Actions (`runners/`) no son un servicio de Compose: se instalan con systemd. Ver [Runners de GitHub](#runners-de-github).
+
 **Prácticas aplicadas:** secretos solo en `.env`, roles de Postgres por app, usuario S3 dedicado para Langfuse, límites de recursos, healthchecks en cascada, backups automatizables, imágenes pineadas.
 
 ---
@@ -191,8 +193,8 @@ services:
 |--------|----------------|
 | `docker-compose.yml`, módulos, `Caddyfile` | `.env` |
 | `caddy/certs/root.crt` (CA pública) | Named volumes `docker-infra_caddy_*` (TLS/ACME) |
-| `homepage/config/`, `init-scripts/`, `scripts/` | `data/` (Postgres, n8n, etc.) |
-| `.env.example`, `Makefile` | backups en `BACKUP_ROOT` |
+| `homepage/config/`, `init-scripts/`, `scripts/`, `runners/limits.conf` | `data/` (Postgres, n8n, etc.) |
+| `.env.example`, `Makefile` | backups en `BACKUP_ROOT`; runners en `/home/gh-runner/` |
 
 ---
 
@@ -381,6 +383,50 @@ gunzip -c /mnt/storage/backups/<ts>/postgres.sql.gz | docker exec -i postgres ps
 
 # n8n: restaurar data/n8n desde n8n-data.tar.gz ANTES de levantar n8n
 # MinIO: mc mirror desde el directorio minio/ del backup
+```
+
+---
+
+## Runners de GitHub
+
+Los self-hosted runners corren como servicios systemd del usuario `gh-runner`, fuera de Compose. No los sumes al `include:` del maestro. Cada runner tiene directorio propio en `/home/gh-runner/runners/kime-infra-<n>` y HOME en `/home/gh-runner/homes/kime-infra-<n>`.
+
+Versión y checksum: página de [releases de actions/runner](https://github.com/actions/runner/releases), paquete `actions-runner-linux-x64-<versión>.tar.gz`. El token de registro se pega cuando el script lo pide; no va en git ni en `.env`.
+
+### Alta
+
+```bash
+sudo RUNNER_VERSION=<versión> RUNNER_SHA256=<sha256> RUNNER_GROUP=<grupo> bash scripts/install-github-runner.sh 1
+```
+
+Si el runner ya está configurado, el mismo comando solo actualiza los drop-ins de systemd y lo reinicia.
+
+### Baja
+
+```bash
+sudo systemctl stop actions.runner.kime-ar.kime-infra-1.service
+cd /home/gh-runner/runners/kime-infra-1
+sudo ./svc.sh uninstall
+sudo -u gh-runner ./config.sh remove --token <token-de-baja>
+```
+
+Después podés borrar `/home/gh-runner/runners/kime-infra-1` y `/home/gh-runner/homes/kime-infra-1`. El token de baja se genera en GitHub y tampoco se guarda.
+
+### Límites
+
+`runners/limits.conf` aplica `CPUQuota=200%`, `MemoryMax=6G` y `OOMPolicy=continue` al cgroup del servicio. El alta lo instala como drop-in. Para un servicio que ya existe, sin tocar su HOME:
+
+```bash
+sudo bash scripts/limit-github-runner.sh actions.runner.kime-ar.kime-infra.service
+```
+
+Los contenedores que levanta un job **no heredan** estos límites: se acotan en cada workflow (`container.options`, `cpus`/`memory`, etc.).
+
+### Consumo
+
+```bash
+systemctl status 'actions.runner.kime-ar.kime-infra-*'
+systemd-cgtop
 ```
 
 ---
