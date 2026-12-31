@@ -37,10 +37,10 @@ DEST="${BACKUP_ROOT}/${STAMP}"
 mkdir -p "$DEST"
 echo "==> Backup en ${DEST}"
 
-echo "[1/5] PostgreSQL (pg_dumpall, todas las bases y schemas)..."
+echo "[1/4] PostgreSQL (pg_dumpall, todas las bases y schemas)..."
 docker exec postgres pg_dumpall -U postgres | gzip > "${DEST}/postgres.sql.gz"
 
-echo "[2/5] Redis (BGSAVE + copia del RDB)..."
+echo "[2/4] Redis (BGSAVE + copia del RDB)..."
 # REDISCLI_AUTH está definida dentro del contenedor
 LAST_SAVE="$(docker exec redis redis-cli LASTSAVE)"
 docker exec redis redis-cli BGSAVE > /dev/null
@@ -50,7 +50,7 @@ for _ in $(seq 1 30); do
 done
 docker cp redis:/data/dump.rdb "${DEST}/redis.rdb" > /dev/null
 
-echo "[3/5] MinIO (mirror de todos los buckets)..."
+echo "[3/4] MinIO (mirror de todos los buckets)..."
 mkdir -p "${DEST}/minio"
 docker run --rm --network data \
   --user "$(id -u):$(id -g)" \
@@ -60,13 +60,7 @@ docker run --rm --network data \
   minio/mc:latest \
   -c "mc alias set local http://minio:9000 '${MINIO_ROOT_USER}' '${MINIO_ROOT_PASSWORD}' > /dev/null && mc mirror --overwrite local/ /backup"
 
-echo "[4/5] Forgejo (dump nativo: repos + base SQLite + config)..."
-docker exec -u 1000:1000 forgejo sh -c \
-  'cd /tmp && rm -f forgejo-dump.zip && forgejo dump -c /data/gitea/conf/app.ini -f /tmp/forgejo-dump.zip' > /dev/null
-docker cp forgejo:/tmp/forgejo-dump.zip "${DEST}/forgejo-dump.zip" > /dev/null
-docker exec forgejo rm -f /tmp/forgejo-dump.zip
-
-echo "[5/5] n8n (clave de cifrado y datos locales) y Uptime Kuma..."
+echo "[4/4] n8n (clave de cifrado y datos locales) y Uptime Kuma..."
 # Sin data/n8n/config (encryption key) las credenciales guardadas en Postgres
 # son irrecuperables: este tar es tan importante como el dump de la base.
 tar czf "${DEST}/n8n-data.tar.gz" -C data n8n

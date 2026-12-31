@@ -3,11 +3,6 @@ networks:
     external: true
   data:
     external: true
-  # Misma red que los jobs del runner: el scanner CI usa
-  # SONAR_HOST_URL=http://sonarqube:9000 sin ver Postgres/Redis/MinIO.
-  ci-jobs:
-    name: ci-jobs
-    external: true
 
 services:
   sonarqube:
@@ -50,5 +45,4 @@ services:
     networks:
       - edge     # Caddy (sonar.kime.lan) y descarga de plugins
       - data     # Postgres
-      - ci-jobs  # sonar-scanner desde Forgejo Actions
     restart: unless-stopped

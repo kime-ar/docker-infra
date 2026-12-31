@@ -1,3 +1,6 @@
+# Apagado hasta reconvertirlo a GitHub, Vercel y Railway.
+# No está incluido en el docker-compose.yml de la raíz.
+
 networks:
   edge:
     external: true

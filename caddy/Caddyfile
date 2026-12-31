@@ -78,19 +78,6 @@
 	# ---------- Dev & CI ----------
 	import svc sonar sonarqube:9000
 
-	# Forgejo: sin buffering ni timeouts (git push/clone grandes, logs de Actions)
-	@git host git.garatortiz.xyz
-	handle @git {
-		reverse_proxy forgejo:3000 {
-			flush_interval -1
-			transport http {
-				read_timeout 0s
-				write_timeout 0s
-				response_header_timeout 0s
-			}
-		}
-	}
-
 	@releases host releases.garatortiz.xyz
 	handle @releases {
 		basic_auth {

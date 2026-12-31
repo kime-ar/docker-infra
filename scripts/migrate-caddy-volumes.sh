@@ -52,4 +52,4 @@ if [[ ! -f caddy/certs/root.crt ]]; then
 fi
 
 echo "Migración de volúmenes Caddy lista."
-echo "Tras verificar TLS (git.garatortiz.xyz / *.kime.lan), podés borrar data/caddy y data/caddy_config."
+echo "Tras verificar TLS (*.garatortiz.xyz), podés borrar data/caddy y data/caddy_config."

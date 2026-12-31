@@ -1,6 +1,6 @@
 # Kime Infra
 
-Infraestructura Docker auto-alojada para desarrollo, automatización y experimentación con IA. Un único Compose maestro orquesta proxy, datos, Git, workflows y observabilidad detrás de un `Makefile` de operaciones.
+Infraestructura Docker auto-alojada para desarrollo, automatización y experimentación con IA. Un único Compose maestro orquesta proxy, datos, workflows y observabilidad detrás de un `Makefile` de operaciones.
 
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
 ![Postgres](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)
@@ -17,8 +17,8 @@ Infraestructura Docker auto-alojada para desarrollo, automatización y experimen
 Internet / LAN
       │
       ▼
-   [Caddy]  ── edge ──► Homepage, n8n, Forgejo, Langfuse, SonarQube,
-                         Release Dashboard, Radar84, Uptime Kuma, Mailpit UI,
+   [Caddy]  ── edge ──► Homepage, n8n, Langfuse, SonarQube,
+                         Radar84, Uptime Kuma, Mailpit UI,
                          MinIO, Portainer
       │
       │   (solo consumidores de datos; Caddy no llega a Postgres)
@@ -33,9 +33,10 @@ Internet / LAN
 | `edge` | Ingress: Caddy y todo lo que proxya |
 | `data` | Capa de datos (`internal`: sin salida a internet) |
 | `dev-network` | Red permanente para apps externas en `repositories/` |
-| `ci-jobs` | Jobs del runner de Forgejo. Alcanzan Forgejo + SonarQube; **no** Postgres/Redis/MinIO |
 
-**Stack:** Caddy · Postgres 16 + pgvector · Redis 7 · MinIO · Forgejo + runner · n8n · Langfuse · SonarQube · Release Dashboard · Radar84 · Homepage (vía docker-socket-proxy) · Uptime Kuma · Mailpit · Portainer (opcional) · Watchtower (solo servicios con label).
+**Stack:** Caddy · Postgres 16 + pgvector · Redis 7 · MinIO · n8n · Langfuse · SonarQube · Radar84 · Homepage (vía docker-socket-proxy) · Uptime Kuma · Mailpit · Portainer (opcional) · Watchtower (solo servicios con label).
+
+La carpeta `release-dashboard/` se conserva apagada hasta reconvertirla a GitHub, Vercel y Railway.
 
 **Prácticas aplicadas:** secretos solo en `.env`, roles de Postgres por app, usuario S3 dedicado para Langfuse, límites de recursos, healthchecks en cascada, backups automatizables, imágenes pineadas.
 
@@ -70,7 +71,7 @@ Editá `.env` y reemplazá **todos** los placeholders. Generadores útiles:
 
 ```bash
 openssl rand -hex 24    # passwords (Postgres apps, Redis, MinIO app)
-openssl rand -base64 32 # tokens Forgejo / Langfuse
+openssl rand -base64 32 # tokens Langfuse
 ```
 
 Variables críticas:
@@ -79,14 +80,12 @@ Variables críticas:
 |----------|----------|
 | `HOST_IP` | IP del host (APIs en desarrollo vía Caddy) |
 | `DOCKER_SOCKET` | Ruta del socket (`/var/run/docker.sock` en instalaciones nativas) |
-| `DOCKER_GID` | GID del grupo `docker` del host (runners de Forgejo) |
-| `FORGEJO_GIT_STORAGE` | Disco de repos Git (ej. `/mnt/storage/forgejo-data`) |
 | `POSTGRES_PASSWORD` | Superusuario Postgres (solo admin / migraciones) |
 | `N8N_DB_PASSWORD`, `LANGFUSE_DB_PASSWORD`, `SONAR_DB_PASSWORD`, `N8N_APPS_DB_PASSWORD` | Roles por app |
 | `REDIS_PASSWORD` | Auth de Redis |
 | `MINIO_ROOT_*` + `LANGFUSE_S3_*` | Root MinIO + usuario de Langfuse |
-| `CLOUDFLARE_API_TOKEN` | ACME DNS para dominio público de Forgejo |
-| `FORGEJO_*`, `NEXTAUTH_*`, `SALT` | Secretos de apps |
+| `CLOUDFLARE_API_TOKEN` | ACME DNS para `*.garatortiz.xyz` |
+| `NEXTAUTH_*`, `SALT` | Secretos de apps |
 
 > En un install nuevo, `init-scripts/` crea schemas y roles automáticamente en el **primer** arranque de Postgres. No hace falta correr `migrate-db-roles.sh`.
 
@@ -147,8 +146,6 @@ Dominios (TLS Let's Encrypt vía Cloudflare DNS; tráfico en LAN):
 | https://s3.garatortiz.xyz | MinIO API S3 | `minio:9000` |
 | https://minio.garatortiz.xyz | MinIO consola | `minio:9001` |
 | https://docker.garatortiz.xyz | Portainer | `portainer:9443` |
-| https://git.garatortiz.xyz | Forgejo | `forgejo:3000` |
-| https://releases.garatortiz.xyz | Release Dashboard | `release-dashboard:3000` (basic auth) |
 | https://api-local.garatortiz.xyz | API host | `{$HOST_IP}:3500` |
 | https://admin.garatortiz.xyz | Admin host | `:3501` |
 | https://\*.admin.garatortiz.xyz | Previews admin | `:3501` |
@@ -162,7 +159,6 @@ Dominios (TLS Let's Encrypt vía Cloudflare DNS; tráfico en LAN):
 | https://radar84.garatortiz.xyz | Radar84 | `radar84:3000` (basic auth) |
 | https://cal.garatortiz.xyz | dCal web | `dcal-web:3000` |
 | https://cal-api.garatortiz.xyz | dCal API + MCP | `dcal-api:4000` |
-| `host:2323` | Forgejo SSH | — |
 
 ---
 
@@ -195,8 +191,8 @@ services:
 |--------|----------------|
 | `docker-compose.yml`, módulos, `Caddyfile` | `.env` |
 | `caddy/certs/root.crt` (CA pública) | Named volumes `docker-infra_caddy_*` (TLS/ACME) |
-| `homepage/config/`, `init-scripts/`, `scripts/` | `data/` (Postgres, n8n, Forgejo, etc.) |
-| `.env.example`, `Makefile` | `forgejo/runner-data/` |
+| `homepage/config/`, `init-scripts/`, `scripts/` | `data/` (Postgres, n8n, etc.) |
+| `.env.example`, `Makefile` | backups en `BACKUP_ROOT` |
 
 ---
 
@@ -219,7 +215,7 @@ Todos los comandos se ejecutan desde la raíz del repo (`docker-infra/`).
 
 Nombres de servicio útiles para `app=`:
 
-`postgres` · `redis` · `minio` · `mailpit` · `caddy` · `server` (Forgejo) · `runner` · `n8n` · `langfuse-web` · `langfuse-worker` · `sonarqube` · `homepage` · `docker-socket-proxy` · `uptime-kuma` · `release-dashboard` · `radar84` · `watchtower` · `dcal-api` · `dcal-web`
+`postgres` · `redis` · `minio` · `mailpit` · `caddy` · `n8n` · `langfuse-web` · `langfuse-worker` · `sonarqube` · `homepage` · `docker-socket-proxy` · `uptime-kuma` · `radar84` · `watchtower` · `dcal-api` · `dcal-web`
 
 ### Datos y provisión
 
@@ -246,7 +242,7 @@ make restart-one app=sonarqube
 | `make backup` | Backup inmediato a `/mnt/storage/backups/<timestamp>/` |
 | `make backup-cron` | Instala cron diario (03:30), log en `/mnt/storage/backups/backup.log` |
 
-Cada backup incluye: `pg_dumpall`, Redis RDB, mirror MinIO, dump nativo de Forgejo, tar de `data/n8n` (clave de cifrado) y datos de Uptime Kuma. Retención: últimos 7.
+Cada backup incluye: `pg_dumpall`, Redis RDB, mirror MinIO, tar de `data/n8n` (clave de cifrado) y datos de Uptime Kuma. Retención: últimos 7.
 
 Variable opcional: `BACKUP_ROOT=/otra/ruta make backup`.
 
@@ -305,7 +301,7 @@ make pull
 make up
 ```
 
-Los tags están pineados (n8n, MinIO, Caddy, runner, etc.). Renovate puede proponer bumps vía PR.
+Los tags están pineados (n8n, MinIO, Caddy, etc.). Renovate puede proponer bumps vía PR.
 
 ### Rebuild de Caddy (plugin Cloudflare)
 
@@ -324,22 +320,7 @@ docker compose --env-file .env up -d caddy
 
 1. Red `dev-network` (external).
 2. Credenciales propias (ideal: rol + schema en Postgres; plantilla en `scripts/migrate-db-roles.sh`).
-3. No montes el socket de Docker ni te unas a `ci-jobs` salvo que sepas por qué.
-
-Runners offline de Forgejo (requiere `curl` y `jq`):
-
-```bash
-FORGEJO_TOKEN=... FORGEJO_URL=https://git.garatortiz.xyz bash scripts/clean-forgejo-runners.sh
-```
-
-Desde un workflow de Forgejo Actions, SonarQube se alcanza por la red interna del runner:
-
-```bash
-# Secret / variable del repo de la app
-SONAR_HOST_URL=http://sonarqube:9000
-```
-
-(`https://sonar.garatortiz.xyz` es solo para el navegador vía Caddy; el scanner en `ci-jobs` debe usar el hostname Docker.)
+3. No montes el socket de Docker salvo que sepas por qué.
 
 ### Desarrollo en el host (`pnpm start:dev`, Nest, etc.)
 
@@ -398,7 +379,6 @@ ssh -N -p 2222 -L 5432:127.0.0.1:5432 matias@<IP_DEL_SERVIDOR>
 # Postgres
 gunzip -c /mnt/storage/backups/<ts>/postgres.sql.gz | docker exec -i postgres psql -U postgres
 
-# Forgejo: usar el zip del dump nativo (ver docs de forgejo dump)
 # n8n: restaurar data/n8n desde n8n-data.tar.gz ANTES de levantar n8n
 # MinIO: mc mirror desde el directorio minio/ del backup
 ```
@@ -430,7 +410,7 @@ make clean                # down + prune dangling
 
 * [ ] **Parte 1: La Fundación** (Orquestación, Zero-Trust y Proxy Inverso con Caddy). *(Próximamente)*
 * [ ] **Parte 2: La Capa de Datos** (PostgreSQL + pgvector, Redis y MinIO). *(Próximamente)*
-* [ ] **Parte 3: El Motor del Lab** (Forgejo, n8n y Mailpit). *(Próximamente)*
+* [ ] **Parte 3: El Motor del Lab** (n8n y Mailpit). *(Próximamente)*
 * [ ] **Parte 4: Operaciones de Día 2** (Observabilidad, backups y prevención de disco lleno). *(Próximamente)*
 
 ---

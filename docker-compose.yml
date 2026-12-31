@@ -1,13 +1,11 @@
 include:
   - caddy/docker-compose.yml
-  - forgejo/docker-compose.yml
   - homepage/docker-compose.yml
   - n8n/docker-compose.yml
   - uptime-kuma/docker-compose.yml
   - langfuse/docker-compose.yml
   - sonarqube/docker-compose.yml
   - portainer/docker-compose.yml
-  - release-dashboard/docker-compose.yml
   - radar84/docker-compose.yml
   - watchtower/docker-compose.yml
   - dcal/docker-compose.yml
